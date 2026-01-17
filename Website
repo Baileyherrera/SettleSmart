@@ -1,0 +1,30 @@
+index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Judgment Call</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 700px;
+      margin: 40px auto;
+      padding: 20px;
+    }
+    button {
+      padding: 10px 15px;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Judgment Call</h1>
+  <p>A tool to help you decide whether to settle or continue a legal dispute.</p>
+
+  <p>This is a prototype. More coming soon.</p>
+
+  <button>Start</button>
+
+</body>
+</html>
