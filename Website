@@ -1,30 +1,243 @@
 index.html
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Judgment Call</title>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      max-width: 700px;
-      margin: 40px auto;
-      padding: 20px;
-    }
-    button {
-      padding: 10px 15px;
-      font-size: 16px;
-    }
-  </style>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SettleSmart — Should I Settle?</title>
+<style>
+  :root{--accent:#276ef1;--muted:#666;--card:#fff;--bg:#f6f8fb}
+  body{font-family:Inter,system-ui,Segoe UI,Arial; background:var(--bg); margin:0;padding:24px;color:#111}
+  .wrap{max-width:920px;margin:0 auto}
+  header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+  h1{margin:0;font-size:1.6rem}
+  p.lead{margin:6px 0 0;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:18px}
+  label{display:block;font-weight:600;margin-bottom:6px}
+  input[type="number"], input[type="range"], select{width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;background:#fff}
+  .full{grid-column:1/-1}
+  .card{background:var(--card);padding:16px;border-radius:10px;box-shadow:0 6px 18px rgba(20,30,60,0.06)}
+  button{background:var(--accent);color:#fff;padding:10px 14px;border:0;border-radius:8px;font-weight:600;cursor:pointer}
+  .muted{color:var(--muted);font-size:0.9rem}
+  .result{margin-top:14px;padding:14px;border-radius:8px}
+  .good{background:linear-gradient(90deg, #ecffe9, #f7fff2);border:1px solid #b6efb8}
+  .bad{background:linear-gradient(90deg,#fff6f6,#fff9f9);border:1px solid #f3c6c6}
+  .maybe{background:linear-gradient(90deg,#fffdfa,#fbfff6);border:1px solid #f3f0c8}
+  .row{display:flex;gap:8px;align-items:center}
+  .small{font-size:0.9rem;color:var(--muted)}
+  textarea{width:100%;height:140px;padding:10px;border-radius:8px;border:1px solid #ddd;resize:vertical}
+  @media (max-width:780px){.grid{grid-template-columns:1fr}}
+  footer{margin-top:18px;color:var(--muted);font-size:0.9rem}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+</style>
 </head>
 <body>
+  <div class="wrap">
+    <header>
+      <div class="card" style="padding:10px;">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="#276ef1" stroke-width="1.6"/><path d="M7 12h10" stroke="#276ef1" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </div>
+      <div>
+        <h1>SettleSmart</h1>
+        <p class="lead">A simple, transparent tool to help you think about whether to accept a settlement or proceed to trial.</p>
+      </div>
+    </header>
 
-  <h1>Judgment Call</h1>
-  <p>A tool to help you decide whether to settle or continue a legal dispute.</p>
+    <div class="card">
+      <form id="calcForm">
+        <div class="grid">
+          <div>
+            <label>Settlement offer (net to you)</label>
+            <input id="offer" type="number" min="0" step="1" value="5000" />
+            <div class="small muted">Amount the other side is offering (after fees if known).</div>
+          </div>
 
-  <p>This is a prototype. More coming soon.</p>
+          <div>
+            <label>Estimated award if you win</label>
+            <input id="award" type="number" min="0" step="1" value="12000" />
+            <div class="small muted">What you expect to recover if you win (plaintiff). If defendant, enter potential exposure.</div>
+          </div>
 
-  <button>Start</button>
+          <div>
+            <label>Probability of winning (%)</label>
+            <input id="prob" type="number" min="0" max="100" step="1" value="55" />
+            <div class="small muted">Your best estimate of chance of winning at trial.</div>
+          </div>
 
+          <div>
+            <label>Estimated litigation cost (your side)</label>
+            <input id="cost" type="number" min="0" step="1" value="2000" />
+            <div class="small muted">Attorney fees, expert fees, time costs. Enter your expected net cost.</div>
+          </div>
+
+          <div>
+            <label>Time to resolution (months)</label>
+            <input id="months" type="number" min="0" step="1" value="8" />
+            <div class="small muted">How long trial likely takes (rough). Longer time increases non-monetary costs.</div>
+          </div>
+
+          <div>
+            <label>Risk tolerance (0 = risk averse, 100 = risk seeking)</label>
+            <input id="risk" type="range" min="0" max="100" value="40" />
+            <div class="row"><span id="riskVal">40</span><span class="small muted"> — higher means more willing to gamble for higher EV</span></div>
+          </div>
+
+          <div class="full">
+            <label>Non-monetary weight (stress/time/relationship) — 0 to 100</label>
+            <input id="nonmon" type="number" min="0" max="100" step="1" value="30" />
+            <div class="small muted">How much you value avoiding stress, time, or relationship damage (0 low, 100 high).</div>
+          </div>
+
+          <div class="full">
+            <label>Notes (optional)</label>
+            <textarea id="notes" placeholder="Anything relevant: deadlines, strength of evidence, judge tendencies, client priorities..."></textarea>
+          </div>
+        </div>
+
+        <div style="margin-top:14px" class="row">
+          <button type="button" id="runBtn">Calculate Recommendation</button>
+          <button type="button" id="resetBtn" style="background:#eee;color:#111">Reset</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="outputArea" style="margin-top:14px"></div>
+
+    <footer>
+      <div class="muted">Prototype for education. Not legal advice. Consider consulting counsel for final decisions.</div>
+    </footer>
+  </div>
+
+<script>
+  // Utility
+  const el = id => document.getElementById(id);
+  // Show risk value
+  el('risk').addEventListener('input', ()=> el('riskVal').textContent = el('risk').value);
+
+  function formatMoney(n){ return n.toLocaleString(undefined,{style:'currency',currency:'USD',maximumFractionDigits:0}); }
+
+  function computeRecommendation(){
+    const offer = Number(el('offer').value) || 0;
+    const award = Number(el('award').value) || 0;
+    const probPct = Number(el('prob').value) || 0;
+    const cost = Number(el('cost').value) || 0;
+    const months = Number(el('months').value) || 0;
+    const risk = Number(el('risk').value) || 0;
+    const nonmon = Number(el('nonmon').value) || 0;
+    const notes = el('notes').value || '';
+
+    const p = probPct/100;
+
+    // Expected value of going to trial (monetary)
+    const ev_trial = p * award - cost;
+
+    // Discount future (time preference): simple monthly discount factor (2% per month)
+    const monthlyDiscount = 0.02;
+    const discountFactor = Math.pow(1 - monthlyDiscount, months);
+    const ev_trial_discounted = ev_trial * discountFactor;
+
+    // Risk adjustment: risk-averse users downweight uncertain EV
+    // riskAdjustmentFactor ranges from 0.8 (very risk averse) to 1.2 (very risk-seeking)
+    const riskAdj = 1 + (risk - 50)/250; // 50 -> 1.0, 0 -> 0.8, 100 -> 1.2
+    const ev_trial_adj = ev_trial_discounted * riskAdj;
+
+    // Non-monetary cost: translate nonmon (0-100) into dollar-equivalent using award scale
+    // (This is heuristic: treat nonmon weight as percent of award)
+    const nonmonCost = (nonmon/100) * award * 0.25; // 25% of award times weight
+
+    // Final trial "score" (higher is better)
+    const trialScore = ev_trial_adj - nonmonCost;
+
+    // Compare settlement offer to trialScore
+    const diff = trialScore - offer;
+
+    // Recommendation thresholds (explainable):
+    // If trialScore >> offer => Go to trial
+    // If offer >> trialScore => Settle
+    // If close => Consider settling (depends on priorities)
+    let rec = '', recClass = '';
+    if (diff > Math.max(1000, Math.abs(offer)*0.08)) {
+      rec = 'Recommend: GO TO TRIAL';
+      recClass = 'good';
+    } else if (diff < -Math.max(1000, Math.abs(offer)*0.08)) {
+      rec = 'Recommend: ACCEPT SETTLEMENT';
+      recClass = 'bad';
+    } else {
+      rec = 'Recommend: CONSIDER SETTLING (mixed case)';
+      recClass = 'maybe';
+    }
+
+    // Build explanation
+    const expl = [];
+    expl.push(`<strong>Expected value if you go to trial (monetary):</strong> ${formatMoney(ev_trial)}.`);
+    expl.push(`After a simple time discount for ${months} month(s): ${formatMoney(ev_trial_discounted)}.`);
+    expl.push(`Risk-adjusted trial value (based on your risk tolerance): ${formatMoney(ev_trial_adj)}.`);
+    expl.push(`Estimated non-monetary cost (stress/time/relationship): ${formatMoney(nonmonCost)}.`);
+    expl.push(`<strong>Net trial score:</strong> ${formatMoney(trialScore)}.`);
+    expl.push(`<strong>Settlement offer:</strong> ${formatMoney(offer)}.`);
+    expl.push(`Difference (trial - settlement): ${formatMoney(diff)}.`);
+
+    // Advice bullets
+    const adv = [];
+    if (diff > 0) {
+      adv.push('Monetarily, trial is favored. Check whether you can tolerate the non-monetary risks and timeframe.');
+      adv.push('Consider whether additional evidence or discovery could improve your probability before settlement.');
+    } else if (diff < 0) {
+      adv.push('Settlement is monetarily favored. Decide whether you value certainty over a small potential upside.');
+      adv.push('If settlement protects relationships or avoids public litigation, that strengthens the settlement case.');
+    } else {
+      adv.push('The options are close. Consider negotiation tactics (incremental improvements) or trial readiness steps.');
+      adv.push('You may prefer to negotiate contingency improvements (e.g., structured payments, confidentiality) if you accept.');
+    }
+
+    // Build the output HTML
+    const out = document.createElement('div');
+    out.className = 'card result ' + recClass;
+    out.innerHTML = `
+      <h3 style="margin:0 0 8px">${rec}</h3>
+      <div class="muted small">${expl.join(' ')}</div>
+      <div style="margin-top:12px">
+        <strong>Quick advice:</strong>
+        <ul>${adv.map(a=>`<li>${a}</li>`).join('')}</ul>
+      </div>
+      <div style="margin-top:10px" class="actions">
+        <button id="copySummary">Copy Summary</button>
+        <button id="printBtn" style="background:#fff;color:#111;border:1px solid #ddd">Print</button>
+      </div>
+      <div style="margin-top:12px" class="muted small"><strong>Notes:</strong> ${notes || '—'}</div>
+    `;
+
+    // Replace output area
+    const oa = el('outputArea');
+    oa.innerHTML = '';
+    oa.appendChild(out);
+
+    // Wire copy and print
+    el('copySummary').addEventListener('click', () => {
+      const summary = [
+        `Recommendation: ${rec.replace('Recommend: ','')}`,
+        `Settlement offer: ${formatMoney(offer)}`,
+        `Trial score: ${formatMoney(trialScore)}`,
+        `Expected trial EV: ${formatMoney(ev_trial)}`,
+        `Risk tolerance: ${risk}`,
+        `Non-monetary weight: ${nonmon}`,
+        `Notes: ${notes || '[none]'}`
+      ].join('\\n');
+      navigator.clipboard && navigator.clipboard.writeText(summary).then(()=>alert('Summary copied to clipboard.'));
+    });
+    el('printBtn').addEventListener('click', ()=> window.print());
+  }
+
+  document.getElementById('runBtn').addEventListener('click', computeRecommendation);
+  document.getElementById('resetBtn').addEventListener('click', ()=>{
+    el('offer').value = 5000; el('award').value = 12000; el('prob').value=55; el('cost').value=2000;
+    el('months').value = 8; el('risk').value = 40; el('nonmon').value = 30; el('notes').value = '';
+    el('riskVal').textContent = el('risk').value;
+    el('outputArea').innerHTML = '';
+  });
+
+  // Run once to show default
+  // computeRecommendation();
+</script>
 </body>
 </html>
